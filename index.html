@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dimension Internet - History Browser</title>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body, html {
+            width: 100%; height: 100%; overflow: hidden;
+            background-color: #030408; font-family: 'Segoe UI', system-ui, monospace;
+            color: #00ff66; display: flex; flex-direction: column;
+        }
+
+        /* Modernized Neon-Green Control Console */
+        #control-hub {
+            background: #090b14; border-bottom: 2px solid #ff0055;
+            padding: 12px 25px; display: flex; flex-wrap: wrap; gap: 20px;
+            align-items: center; justify-content: space-between;
+            box-shadow: 0 4px 25px rgba(0, 255, 102, 0.1);
+            z-index: 10;
+        }
+
+        .brand-panel { display: flex; flex-direction: column; }
+        .brand-panel h1 { 
+            font-size: 18px; font-weight: 800; color: #00ff66; 
+            letter-spacing: 2px; text-shadow: 0 0 10px rgba(0, 255, 102, 0.4); 
+        }
+        .brand-panel p { font-size: 10px; color: #52628a; text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; }
+
+        .input-wrapper { display: flex; flex: 1; max-width: 600px; gap: 12px; }
+        
+        input, select {
+            background: #0d0f1b; border: 1px solid rgba(0, 255, 102, 0.3); color: #fff;
+            padding: 10px 15px; font-family: inherit; font-size: 13px; outline: none;
+            border-radius: 6px; transition: all 0.2s ease;
+        }
+        input { flex: 1; }
+        input:focus, select:focus { border-color: #00ff66; box-shadow: 0 0 8px rgba(0, 255, 102, 0.2); }
+        
+        select { width: 110px; cursor: pointer; color: #00ff66; font-weight: bold; }
+
+        .btn-launch {
+            background: #ff0055; color: #fff; border: none; padding: 10px 22px;
+            font-size: 12px; font-weight: 700; cursor: pointer; border-radius: 6px;
+            text-transform: uppercase; letter-spacing: 1px; transition: all 0.2s ease;
+        }
+        .btn-launch:hover { background: #e0004c; transform: translateY(-1px); box-shadow: 0 0 15px rgba(255, 0, 85, 0.4); }
+        .btn-launch:active { transform: translateY(0); }
+
+        #status-display { 
+            font-size: 11px; color: #ffcc00; font-family: monospace; 
+            background: #020306; padding: 8px 12px; border-radius: 4px;
+            border: 1px solid rgba(255, 204, 0, 0.2); min-width: 180px; text-align: center;
+        }
+
+        /* Viewport Display Window */
+        #viewport-container { flex: 1; width: 100%; background: #fff; position: relative; }
+        
+        iframe { width: 100%; height: 100%; border: none; display: block; background: #fff; }
+
+        .loader-overlay {
+            position: absolute; inset: 0; background: #030408;
+            display: none; flex-direction: column; align-items: center; justify-content: center;
+            color: #00ff66; font-size: 14px; z-index: 5; font-family: monospace;
+        }
+        .spinner {
+            width: 30px; height: 30px; border: 3px solid rgba(0,255,102,0.1);
+            border-top-color: #00ff66; border-radius: 50%; animation: spin 0.8s linear infinite;
+            margin-bottom: 15px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+    </style>
+</head>
+<body>
+
+    <div id="control-hub">
+        <div class="brand-panel">
+            <h1>DIMENSION INTERNET</h1>
+            <p>Chronological Web Navigator</p>
+        </div>
+
+        <div class="input-wrapper">
+            <input type="text" id="target-url" value="google.com" placeholder="Enter website domain (e.g., apple.com)">
+            <select id="target-year"></select>
+        </div>
+
+        <button class="btn-launch" onclick="launchTimeTravel()">Shift Dimension</button>
+        <div id="status-display">CORE: STABLE</div>
+    </div>
+
+    <div id="viewport-container">
+        <div class="loader-overlay" id="loader">
+            <div class="spinner"></div>
+            <div style="margin-bottom: 5px; letter-spacing: 1px;">⚡ PINPOINTING TEMPORAL COORDINATES...</div>
+            <div style="font-size: 11px; color: #52628a;" id="progress-text">Syncing with Archive network...</div>
+        </div>
+        <iframe id="archive-frame" src="about:blank"></iframe>
+    </div>
+
+    <script>
+        // Populate dropdown dynamically
+        const yearSelect = document.getElementById('target-year');
+        const currentYear = new Date().getFullYear();
+        for (let y = currentYear; y >= 1996; y--) {
+            let opt = document.createElement('option');
+            opt.value = y; opt.innerText = y;
+            if(y === 2005) opt.selected = true; 
+            yearSelect.appendChild(opt);
+        }
+
+        const frame = document.getElementById('archive-frame');
+        const loader = document.getElementById('loader');
+        const statusDisplay = document.getElementById('status-display');
+        const progressText = document.getElementById('progress-text');
+
+        async function launchTimeTravel() {
+            let rawUrl = document.getElementById('target-url').value.trim();
+            let year = document.getElementById('target-year').value;
+
+            if(!rawUrl) return alert("Please enter a website domain first!");
+            
+            let cleanUrl = rawUrl.replace(/^(https?:\/\/)?(www\.)?/, "");
+
+            loader.style.display = "flex";
+            statusDisplay.style.color = "#ffcc00";
+            statusDisplay.innerText = "CORE: FETCHING SNAPSHOTS";
+            progressText.innerText = `Searching temporal database for [${cleanUrl}] in year ${year}...`;
+
+            let apiEndpoint = `https://archive.org/wayback/available?url=${encodeURIComponent(cleanUrl)}&timestamp=${year}0101000000`;
+
+            try {
+                let response = await fetch(apiEndpoint);
+                if(!response.ok) throw new Error("Dimension link dropped.");
+                
+                let data = await response.json();
+                
+                if(data.archived_snapshots && data.archived_snapshots.closest) {
+                    let snapshotUrl = data.archived_snapshots.closest.url;
+                    let timestamp = data.archived_snapshots.closest.timestamp;
+                    let formattedDate = `${timestamp.substring(0,4)}-${timestamp.substring(4,6)}-${timestamp.substring(6,8)}`;
+
+                    statusDisplay.style.color = "#00ff66";
+                    statusDisplay.style.borderColor = "rgba(0, 255, 102, 0.3)";
+                    statusDisplay.innerText = `DIMENSION LOADED: ${formattedDate}`;
+                    progressText.innerText = "Syncing DOM streaming frames...";
+
+                    frame.src = snapshotUrl;
+
+                    setTimeout(() => { loader.style.display = "none"; }, 1200);
+                } else {
+                    throw new Error(`No timeline records found for this domain in year ${year}.`);
+                }
+            } catch (err) {
+                statusDisplay.style.color = "#ff0055";
+                statusDisplay.style.borderColor = "rgba(255, 0, 85, 0.3)";
+                statusDisplay.innerText = "CORE: ERROR ANOMALY";
+                progressText.innerText = err.message;
+                loader.style.display = "flex"; 
+                alert(err.message);
+            }
+        }
+    </script>
+</body>
+</html>
